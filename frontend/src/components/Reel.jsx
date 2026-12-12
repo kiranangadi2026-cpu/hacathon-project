@@ -9,6 +9,7 @@ const Reel = ({
   initialIsLiked = false,
   initialIsSaved = false,
   reactionsReady = true,
+  sellerView = false,
 }) => {
   const { foodId } = useParams();
   const navigate = useNavigate();
@@ -23,10 +24,22 @@ const Reel = ({
   const [isSaved, setIsSaved] = useState(initialIsSaved);
   const [isUpdatingReaction, setIsUpdatingReaction] = useState(false);
   const [reactionError, setReactionError] = useState("");
+  const [orderNotice, setOrderNotice] = useState("");
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const currentFood = feedFood || loadedFood;
   const currentFoodVideo = currentFood?.video;
   const closeComments = useCallback(() => setIsCommentsOpen(false), []);
+
+  const handlePlaceOrder = () => {
+    if (sellerView) {
+      setOrderNotice(
+        "You are using a seller account. Please use a user account to place an order.",
+      );
+      return;
+    }
+
+    navigate(`/order/${currentFood._id}`);
+  };
 
   useEffect(() => {
     if (feedFood) {
@@ -300,6 +313,14 @@ const Reel = ({
           </p>
         )}
         <p className="mt-1 text-xs font-semibold">₹{currentFood.price}</p>
+        {orderNotice && (
+          <p
+            role="alert"
+            className="mt-2 rounded-lg bg-black/75 px-3 py-2 text-[10px] leading-relaxed"
+          >
+            {orderNotice}
+          </p>
+        )}
         <div className="mt-2 grid gap-2">
           <button
             type="button"
@@ -314,7 +335,7 @@ const Reel = ({
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/order/${currentFood._id}`)}
+            onClick={handlePlaceOrder}
             className="flex items-center justify-center gap-2 rounded-lg bg-[#f97316] py-2 text-[11px] font-bold text-white"
           >
             <i className="ri-shopping-bag-3-line" aria-hidden="true"></i>

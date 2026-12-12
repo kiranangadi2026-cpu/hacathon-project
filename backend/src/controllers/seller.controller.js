@@ -231,6 +231,79 @@ export async function getSeller(req, res) {
     }
 }
 
+export async function updateSeller(req, res) {
+    const fields = ["name", "restaurantname", "mobilenumber", "address"];
+    const updates = {};
+
+    for (const field of fields) {
+        if (typeof req.body?.[field] === "string") {
+            updates[field] = req.body[field].trim();
+        }
+    }
+
+    if (req.body?.location !== undefined) {
+        const { lat, lng } = req.body.location ?? {};
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng) ||
+            lat < -90 ||
+            lat > 90 ||
+            lng < -180 ||
+            lng > 180
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Choose a valid restaurant location",
+            })
+        }
+        updates.location = { lat, lng }
+    }
+
+    if (
+        (updates.name !== undefined && (updates.name.length < 3 || updates.name.length > 30)) ||
+        (updates.restaurantname !== undefined && !updates.restaurantname) ||
+        (updates.mobilenumber !== undefined && !updates.mobilenumber) ||
+        (updates.address !== undefined && (!updates.address || updates.address.length > 500))
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Please enter valid restaurant profile details",
+        })
+    }
+
+    if (Object.keys(updates).length === 0) {
+        return res.status(400).json({
+            success: false,
+            message: "No profile details were provided",
+        })
+    }
+
+    try {
+        const seller = await sellerModel.findByIdAndUpdate(
+            req.user.id,
+            { $set: updates },
+            { new: true, runValidators: true },
+        ).select("_id name email mobilenumber restaurantname address location")
+
+        if (!seller) {
+            return res.status(404).json({
+                success: false,
+                message: "Seller not found",
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            seller,
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update seller profile",
+        })
+    }
+}
+
 export async function getPublicSeller(req, res) {
     const { sellerId } = req.params
 

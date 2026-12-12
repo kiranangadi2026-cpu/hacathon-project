@@ -7,7 +7,7 @@ import SellerLoginPage from '../pages/seller/SellerLoginPage.jsx'
 import SellerRegisterPage from '../pages/seller/SellerRegisterPage.jsx'
 import ProtectedRoutes from './routes-gaurds/ProtectedRoutes.jsx'
 import UserProfilePage from '../pages/user/UserProfilePage.jsx'
-import SellerProfile from '../pages/seller/SellerProfilePage.jsx'
+import SellerProfile from '../pages/seller/SellerDashboardPage.jsx'
 import SellerPublicRoutes from './routes-gaurds/SellerPublicRoutes.jsx'
 import { getSellerData } from '../utils/userAuth.js'
 import AddFood from "../pages/seller/AddFood.jsx"
@@ -19,17 +19,22 @@ import OrdersPage from "../pages/OrdersPage.jsx"
 import ConversationPage from "../pages/ConversationPage.jsx"
 import SellerOrdersPage from "../pages/seller/SellerOrdersPage.jsx"
 import NotificationBell from "../components/NotificationBell.jsx"
+import AIChatPage from "../pages/AIChatPage.jsx"
 
 const NotificationLayout = () => {
     const { pathname } = useLocation()
     const role = pathname.startsWith("/seller/") ? "seller" : "user"
+    const isReelsPage =
+        pathname.startsWith("/reels") || pathname.startsWith("/seller/reels")
 
     return (
         <>
-            <NotificationBell
-                key={`${role}:${pathname === "/" ? "root" : "app"}`}
-                role={role}
-            />
+            {!isReelsPage && (
+                <NotificationBell
+                    key={`${role}:${pathname === "/" ? "root" : "app"}`}
+                    role={role}
+                />
+            )}
             <Outlet />
         </>
     )
@@ -102,6 +107,10 @@ const AppRoutes = () => {
                     element:<OrdersPage/>
                 },
                 {
+                    path:"ai",
+                    element:<AIChatPage/>
+                },
+                {
                     path:"chat/:conversationId",
                     element:<ConversationPage/>
                 }
@@ -119,8 +128,16 @@ const AppRoutes = () => {
                     element:<SellerProfile/>
                 },
                 {
+                    path:"seller/reels",
+                    element:<ReelsPage sellerView/>
+                },
+                {
                     path:"seller/orders",
                     element:<SellerOrdersPage/>
+                },
+                {
+                    path:"seller/ai",
+                    element:<AIChatPage/>
                 },
                 {
                     path:"seller/chat/:conversationId",
@@ -132,7 +149,7 @@ const AppRoutes = () => {
                 },
                 {
                     path:"seller/reel/:foodId",
-                    element:<Reel/>
+                    element:<Reel sellerView/>
                 }
             ]
         }

@@ -62,6 +62,7 @@ function getPublicOrder(order) {
     additionalAmount: order.additionalAmount,
     currency: order.currency,
     status: order.status,
+    createdAt: order.createdAt,
     placedAt: order.placedAt,
     acceptedAt: order.acceptedAt,
     deliveryDueAt: order.deliveryDueAt,
@@ -581,12 +582,16 @@ export async function getSellerOrders(req, res) {
         seller: req.user.id,
         status: { $in: ["placed", "accepted", "cancelling", "cancelled", "delivered"] },
       })
+      .populate("user", "name")
       .sort({ createdAt: -1 })
       .lean();
 
     return res.status(200).json({
       success: true,
-      orders: orders.map(getPublicOrder),
+      orders: orders.map((order) => ({
+        ...getPublicOrder(order),
+        userName: order.user?.name || "",
+      })),
     });
   } catch (error) {
     console.error("Unable to retrieve seller orders:", error);

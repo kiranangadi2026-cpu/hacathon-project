@@ -5,7 +5,7 @@ import Reel from "../components/Reel";
 import Navbar from "../components/Navbar";
 import { getUserAccessToken } from "../utils/userAuth";
 
-const ReelsPage = () => {
+const ReelsPage = ({ sellerView = false }) => {
   const { foodId } = useParams();
   const navigate = useNavigate();
   const [foods, setFoods] = useState([]);
@@ -194,6 +194,7 @@ const ReelsPage = () => {
           <Reel
             key={`${food._id}-${reactionsStatus}`}
             food={food}
+            sellerView={sellerView}
             initialIsLiked={likedFoodIds.includes(String(food._id))}
             initialIsSaved={savedFoodIds.includes(String(food._id))}
             reactionsReady={reactionsStatus === "loaded"}

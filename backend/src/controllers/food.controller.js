@@ -115,14 +115,111 @@ export async function getSellerFoods(req, res) {
             .sort({ createdAt: -1 })
             .lean();
 
+        const foodIds = foods.map((food) => food._id);
+        if (foodIds.length === 0) {
+            return res.status(200).json({
+                success: true,
+                foods,
+            });
+        }
+
+        const [commentCounts, likeCounts, saveCounts] = await Promise.all([
+            commentModel.aggregate([
+                { $match: { food: { $in: foodIds } } },
+                { $group: { _id: "$food", count: { $sum: 1 } } },
+            ]),
+            userModel.aggregate([
+                { $match: { likedFoods: { $in: foodIds } } },
+                { $unwind: "$likedFoods" },
+                { $match: { likedFoods: { $in: foodIds } } },
+                { $group: { _id: "$likedFoods", count: { $sum: 1 } } },
+            ]),
+            userModel.aggregate([
+                { $match: { savedFoods: { $in: foodIds } } },
+                { $unwind: "$savedFoods" },
+                { $match: { savedFoods: { $in: foodIds } } },
+                { $group: { _id: "$savedFoods", count: { $sum: 1 } } },
+            ]),
+        ]);
+        const countByFoodId = (counts) =>
+            new Map(counts.map((entry) => [String(entry._id), entry.count]));
+        const commentsByFoodId = countByFoodId(commentCounts);
+        const likesByFoodId = countByFoodId(likeCounts);
+        const savesByFoodId = countByFoodId(saveCounts);
+        const foodsWithEngagement = foods.map((food) => ({
+            ...food,
+            commentsCount: commentsByFoodId.get(String(food._id)) || 0,
+            likesCount: likesByFoodId.get(String(food._id)) || 0,
+            savesCount: savesByFoodId.get(String(food._id)) || 0,
+        }));
+
         return res.status(200).json({
             success: true,
-            foods,
+            foods: foodsWithEngagement,
         });
     } catch {
         return res.status(500).json({
             success: false,
             message: "Unable to retrieve seller food",
+        });
+    }
+}
+
+export async function updateSellerFood(req, res) {
+    const { foodId } = req.params;
+    const { name, description, price } = req.body ?? {};
+
+    if (!mongoose.isValidObjectId(foodId)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid food ID",
+        });
+    }
+
+    const numericPrice = Number(price);
+    if (
+        typeof name !== "string" ||
+        name.trim().length < 2 ||
+        name.trim().length > 100 ||
+        typeof description !== "string" ||
+        description.trim().length > 500 ||
+        !Number.isFinite(numericPrice) ||
+        numericPrice < 1
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Enter a valid name, description, and price of at least ₹1",
+        });
+    }
+
+    try {
+        const food = await foodModel.findOneAndUpdate(
+            { _id: foodId, owner: req.user.id },
+            {
+                $set: {
+                    name: name.trim(),
+                    description: description.trim(),
+                    price: String(numericPrice),
+                },
+            },
+            { new: true, runValidators: true },
+        ).lean();
+
+        if (!food) {
+            return res.status(404).json({
+                success: false,
+                message: "Food not found",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            food,
+        });
+    } catch {
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update food",
         });
     }
 }

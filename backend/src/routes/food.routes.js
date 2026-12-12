@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { createFood, createFoodComment, deleteFood, getAllFood, getFoodById, getFoodComments, getFoodsBySeller, getSellerFoodById, getSellerFoods, updateFoodLike, updateFoodSave } from "../controllers/food.controller.js";
+import { createFood, createFoodComment, deleteFood, getAllFood, getFoodById, getFoodComments, getFoodsBySeller, getSellerFoodById, getSellerFoods, updateFoodLike, updateFoodSave, updateSellerFood } from "../controllers/food.controller.js";
 import { authenticate, authenticateSeller, authenticateUser } from "../middlewares/auth.middleware.js";
 import { handleUploadError } from "../errors/food.errors.js";
 import { foodValidator } from "../validators/food.validator.js";
@@ -14,6 +14,7 @@ const upload = multer({
 router.post("/create-food", authenticateSeller, upload.single("video"), handleUploadError, foodValidator, createFood);
 router.delete("/delete-food/:foodId", authenticateSeller, deleteFood);
 router.get("/my-food", authenticateSeller, getSellerFoods);
+router.put("/my-food/:foodId", authenticateSeller, updateSellerFood);
 router.get("/my-food/:foodId", authenticateSeller, getSellerFoodById);
 router.get("/by-seller/:sellerId", getFoodsBySeller);
 router.get("/by-id/:foodId", getFoodById);

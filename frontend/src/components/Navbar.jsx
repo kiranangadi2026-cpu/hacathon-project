@@ -4,9 +4,13 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const activeSection = pathname.startsWith("/reels")
+  const isSeller = pathname.startsWith("/seller/");
+  const activeSection = pathname.startsWith("/reels") ||
+    pathname.startsWith("/seller/reels")
     ? "reels"
-    : pathname.startsWith("/orders")
+    : pathname.startsWith("/ai") || pathname.startsWith("/seller/ai")
+      ? "ai"
+      : pathname.startsWith("/orders") || pathname.startsWith("/seller/orders")
       ? "orders"
       : pathname.startsWith("/user/profile") ||
           pathname.startsWith("/seller/profile")
@@ -26,7 +30,7 @@ const Navbar = () => {
         <div className="bg-white border border-[#f3eadc] shadow-sm rounded-2xl flex items-center justify-around py-2">
           <button
             type="button"
-            onClick={() => navigate("/reels")}
+            onClick={() => navigate(isSeller ? "/seller/reels" : "/reels")}
             className={getButtonClassName("reels")}
             aria-current={activeSection === "reels" ? "page" : undefined}
           >
@@ -36,7 +40,17 @@ const Navbar = () => {
 
           <button
             type="button"
-            onClick={() => navigate("/orders")}
+            onClick={() => navigate(isSeller ? "/seller/ai" : "/ai")}
+            className={getButtonClassName("ai")}
+            aria-current={activeSection === "ai" ? "page" : undefined}
+          >
+            <i className="ri-sparkling-2-line text-xl"></i>
+            <span className="text-[10px]">AI</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate(isSeller ? "/seller/orders" : "/orders")}
             className={getButtonClassName("orders")}
             aria-current={activeSection === "orders" ? "page" : undefined}
           >
@@ -46,13 +60,7 @@ const Navbar = () => {
 
           <button
             type="button"
-            onClick={() =>
-              navigate(
-                pathname.startsWith("/seller/")
-                  ? "/seller/profile"
-                  : "/user/profile",
-              )
-            }
+            onClick={() => navigate(isSeller ? "/seller/profile" : "/user/profile")}
             className={getButtonClassName("profile")}
             aria-current={activeSection === "profile" ? "page" : undefined}
           >

@@ -4,6 +4,7 @@ import foodRoutes from "../routes/food.routes.js";
 import orderRoutes from "../routes/order.routes.js";
 import conversationRoutes from "../routes/conversation.routes.js";
 import notificationRoutes from "../routes/notification.routes.js";
+import aiRoutes from "../routes/ai.routes.js";
 import cookieParser from "cookie-parser";
 import cors from "cors"
 
@@ -22,5 +23,6 @@ app.use("/api/food", foodRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/conversations", conversationRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/ai", aiRoutes);
 
 export default app;

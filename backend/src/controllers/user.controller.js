@@ -1,4 +1,5 @@
 import userModel from "../models/user.model.js";
+import orderModel from "../models/order.model.js";
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -190,10 +191,16 @@ export async function refreshUser(req, res) {
 
 export async function getUser(req, res) {
   try {
-    const user = await userModel
-      .findById(req.user.id)
-      .populate("likedFoods", "_id")
-      .populate("savedFoods", "_id name video description price owner");
+    const [user, totalOrders] = await Promise.all([
+      userModel
+        .findById(req.user.id)
+        .populate("likedFoods", "_id")
+        .populate("savedFoods", "_id name video description price owner"),
+      orderModel.countDocuments({
+        user: req.user.id,
+        status: { $in: ["placed", "accepted", "delivered"] },
+      }),
+    ]);
 
     if (!user) {
       return res.status(404).json({
@@ -213,12 +220,89 @@ export async function getUser(req, res) {
         location: user.location,
         likedFoods: user.likedFoods,
         savedFoods: user.savedFoods,
+        totalOrders,
       },
     });
   } catch (error) {
     return res.status(500).json({
       success: false,
       message: "Unable to fetch user",
+    });
+  }
+}
+
+export async function updateUser(req, res) {
+  const fields = ["name", "mobilenumber", "address"];
+  const updates = {};
+
+  for (const field of fields) {
+    if (typeof req.body?.[field] === "string") {
+      updates[field] = req.body[field].trim();
+    }
+  }
+
+  if (req.body?.location !== undefined) {
+    const { lat, lng } = req.body.location ?? {};
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose a valid delivery location",
+      });
+    }
+    updates.location = { lat, lng };
+  }
+
+  if (
+    (updates.name !== undefined &&
+      (updates.name.length < 3 || updates.name.length > 30)) ||
+    (updates.mobilenumber !== undefined && !updates.mobilenumber) ||
+    (updates.address !== undefined &&
+      (!updates.address || updates.address.length > 500))
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter valid profile details",
+    });
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "No profile details were provided",
+    });
+  }
+
+  try {
+    const user = await userModel
+      .findByIdAndUpdate(
+        req.user.id,
+        { $set: updates },
+        { new: true, runValidators: true },
+      )
+      .select("_id name email mobilenumber address location");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user,
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update user profile",
     });
   }
 }
