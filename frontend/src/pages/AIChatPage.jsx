@@ -211,6 +211,7 @@ const AIChatPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [authError, setAuthError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [mobileView, setMobileView] = useState("chat");
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -293,26 +294,26 @@ const AIChatPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] px-4 pb-28 pt-5 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <header className="mb-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+    <main className="flex h-dvh flex-col overflow-hidden bg-[#fffaf0] px-3 pb-20 pt-3 sm:px-6 sm:pt-5 lg:min-h-dvh lg:h-auto lg:overflow-visible lg:pb-28">
+      <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col lg:flex-none">
+        <header className="mb-3 flex shrink-0 items-center justify-between gap-2 pr-12 sm:mb-5 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => navigate(sellerView ? "/seller/profile" : "/")}
               aria-label="Go back"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm sm:h-10 sm:w-10"
             >
               <RiArrowLeftLine size={18} aria-hidden="true" />
             </button>
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-100 text-[#c66b38]">
-              <RiSparkling2Line size={22} aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#c66b38] sm:h-11 sm:w-11 sm:rounded-2xl">
+              <RiSparkling2Line size={20} aria-hidden="true" />
             </span>
-            <div>
-              <h1 className="text-lg font-bold text-gray-900">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold text-gray-900 sm:text-lg">
                 {sellerView ? "AI sales assistant" : "Food discovery AI"}
               </h1>
-              <p className="text-xs text-gray-500">
+              <p className="truncate text-[10px] text-gray-500 sm:text-xs">
                 {sellerView ? "Advice grounded in your restaurant data" : "Food and restaurant recommendations"}
               </p>
             </div>
@@ -320,15 +321,44 @@ const AIChatPage = () => {
           <button
             type="button"
             onClick={clearChat}
-            className="rounded-lg border border-[#f3eadc] bg-white px-3 py-2 text-xs font-semibold text-gray-600"
+            className="shrink-0 rounded-lg border border-[#f3eadc] bg-white px-2.5 py-2 text-[10px] font-semibold text-gray-600 sm:px-3 sm:text-xs"
           >
-            New chat
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">New chat</span>
           </button>
         </header>
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
-          <section className="overflow-hidden rounded-2xl border border-[#f3eadc] bg-white shadow-sm">
-            <div className="flex min-h-[50vh] max-h-[62vh] flex-col gap-4 overflow-y-auto p-4 sm:p-5" aria-live="polite">
+        <nav
+          aria-label="AI chat views"
+          className="mb-3 grid shrink-0 grid-cols-2 rounded-xl border border-[#f3eadc] bg-white p-1 shadow-sm lg:hidden"
+        >
+          {[
+            { id: "chat", label: "Chat" },
+            { id: "insights", label: sellerView ? "Sales insights" : "Discover" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMobileView(tab.id)}
+              aria-pressed={mobileView === tab.id}
+              className={`rounded-lg py-2 text-xs font-semibold ${
+                mobileView === tab.id
+                  ? "bg-[#fff0e5] text-[#c66b38]"
+                  : "text-gray-500"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="grid min-h-0 flex-1 items-stretch gap-3 lg:flex-none lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)] lg:items-start lg:gap-5">
+          <section
+            className={`${
+              mobileView === "chat" ? "flex" : "hidden"
+            } min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#f3eadc] bg-white shadow-sm lg:flex`}
+          >
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:p-5 lg:min-h-[50vh] lg:max-h-[62vh] lg:flex-none" aria-live="polite">
               {messages.map((message, index) => (
                 <article
                   key={`${message.role}-${index}`}
@@ -380,23 +410,23 @@ const AIChatPage = () => {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap gap-2 border-t border-gray-100 px-4 pt-3 sm:px-5">
+                <div className="flex flex-wrap gap-2 border-t border-gray-100 px-3 pt-3 sm:px-5">
                   {promptSuggestions.map((suggestion) => (
                     <button
                       key={suggestion}
                       type="button"
                       disabled={isSending}
                       onClick={(event) => sendMessage(event, suggestion)}
-                      className="rounded-full border border-orange-100 bg-[#fffaf0] px-3 py-1.5 text-[10px] font-semibold text-[#a84d08] disabled:opacity-50"
+                      className="max-w-full rounded-full border border-orange-100 bg-[#fffaf0] px-3 py-1.5 text-left text-[10px] font-semibold text-[#a84d08] disabled:opacity-50"
                     >
                       {suggestion}
                     </button>
                   ))}
                 </div>
                 {errorMessage && (
-                  <p className="px-4 pt-2 text-xs text-red-600 sm:px-5" role="alert">{errorMessage}</p>
+                  <p className="px-3 pt-2 text-xs text-red-600 sm:px-5" role="alert">{errorMessage}</p>
                 )}
-                <form onSubmit={sendMessage} className="flex items-end gap-2 p-4 sm:p-5">
+                <form onSubmit={sendMessage} className="flex shrink-0 items-end gap-2 p-3 sm:p-5">
                   <label htmlFor="ai-question" className="sr-only">Ask the AI assistant</label>
                   <textarea
                     id="ai-question"
@@ -426,7 +456,11 @@ const AIChatPage = () => {
             )}
           </section>
 
-          <aside className="space-y-4">
+          <aside
+            className={`${
+              mobileView === "insights" ? "flex" : "hidden"
+            } min-h-0 flex-1 flex-col space-y-4 overflow-y-auto pb-2 lg:block lg:min-h-0 lg:flex-none lg:overflow-visible`}
+          >
             {!insights ? (
               <section className="rounded-2xl border border-[#f3eadc] bg-white p-5 shadow-sm">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#c66b38]">
